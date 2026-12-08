@@ -1,0 +1,97 @@
+{
+  "name": "@paymos/backstage-plugin",
+  "version": "1.0.0",
+  "description": "Official Paymos plugin for CNCF Backstage — catalog entity overview card for unified asset balances and recent invoices, plus zero-dependency Web Crypto backend proxy signing and webhook verification.",
+  "keywords": [
+    "backstage",
+    "backstage-plugin",
+    "cncf",
+    "developer-portal",
+    "paymos",
+    "crypto-payments",
+    "stablecoins",
+    "usdt",
+    "usdc",
+    "usd1",
+    "dai",
+    "xaut",
+    "webhooks",
+    "hmac-sha256"
+  ],
+  "homepage": "https://paymos.io/docs/overview",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Paymos-labs/backstage-plugin.git"
+  },
+  "bugs": "https://github.com/Paymos-labs/backstage-plugin/issues",
+  "license": "MIT",
+  "author": "Paymos Labs <support@paymos.io>",
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./server": {
+      "import": {
+        "types": "./dist/server.d.ts",
+        "default": "./dist/server.js"
+      },
+      "require": {
+        "types": "./dist/server.d.cts",
+        "default": "./dist/server.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.1.0",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "happy-dom": "^21.0.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tsup": "^8.5.0",
+    "typescript": "^5.8.0",
+    "vite": "^6.4.6",
+    "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "esbuild": "0.28.1",
+    "vite": "$vite"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
