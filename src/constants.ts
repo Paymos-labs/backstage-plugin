@@ -1,4 +1,4 @@
-export const PAYMOS_PLUGIN_VERSION = "1.0.0";
+export const PAYMOS_PLUGIN_VERSION = "1.0.1";
 export const PAYMOS_USER_AGENT = `paymos-backstage-plugin/${PAYMOS_PLUGIN_VERSION}`;
 
 /** Single Paymos Merchant API origin used for both Sandbox (`pk_test_*`/`rk_test_*`) and Production (`pk_live_*`/`rk_live_*`). */

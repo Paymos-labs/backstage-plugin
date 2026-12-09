@@ -5,6 +5,12 @@ All notable changes to `@paymos/backstage-plugin` will be documented in this fil
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-09
+
+### Changed
+
+- Updated backend Express plugin and webhook README examples to use canonical Paymos RFC 9457 `type` URIs (`https://paymos.io/docs/errors/codes#<code>`), include machine-readable `code` members, and set `Content-Type: application/problem+json; charset=utf-8`.
+
 ## [1.0.0] - 2026-12-08
 
 ### Added

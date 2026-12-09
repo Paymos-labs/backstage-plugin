@@ -73,6 +73,17 @@ const ALLOWED_READ_ONLY_PATHS = [
   /^\/v1\/payment-channels$/,
 ];
 
+const UPSTREAM_CLIENT_ERRORS: Record<
+  number,
+  { title: string; code: string; detail: string }
+> = {
+  400: { title: "Bad Request", code: "bad_request", detail: "Invalid Paymos request." },
+  401: { title: "Unauthorized", code: "unauthorized", detail: "Paymos upstream authentication failed." },
+  403: { title: "Forbidden", code: "forbidden", detail: "Paymos route is not permitted for the configured API key." },
+  404: { title: "Not Found", code: "not_found", detail: "Requested Paymos resource was not found." },
+  429: { title: "Too Many Requests", code: "rate_limited", detail: "Paymos API rate limit exceeded; retry later." },
+};
+
 export const paymosBackendPlugin = createBackendPlugin({
   pluginId: "paymos",
   register(env) {
@@ -80,8 +91,9 @@ export const paymosBackendPlugin = createBackendPlugin({
       deps: {
         httpRouter: coreServices.httpRouter,
         config: coreServices.rootConfig,
+        logger: coreServices.logger,
       },
-      async init({ httpRouter, config }) {
+      async init({ httpRouter, config, logger }) {
         const apiKey = config.getString("paymos.apiKey");
         const apiSecret = config.getString("paymos.apiSecret");
         const payoutApiKey = config.getOptionalString("paymos.payoutApiKey");
@@ -95,7 +107,20 @@ export const paymosBackendPlugin = createBackendPlugin({
             try {
               const upstreamPath = req.path;
               if (!ALLOWED_READ_ONLY_PATHS.some((pattern) => pattern.test(upstreamPath))) {
-                res.status(403).json({ error: "Paymos route is not permitted." });
+                res
+                  .status(403)
+                  .set({
+                    "X-Content-Type-Options": "nosniff",
+                    "Cache-Control": "no-store",
+                  })
+                  .type("application/problem+json; charset=utf-8")
+                  .json({
+                    type: "https://paymos.io/docs/errors/codes#forbidden",
+                    title: "Forbidden",
+                    status: 403,
+                    detail: "Paymos route is not permitted.",
+                    code: "forbidden",
+                  });
                 return;
               }
 
@@ -115,14 +140,72 @@ export const paymosBackendPlugin = createBackendPlugin({
                 headers: signed.proxyHeaders,
               });
 
+              if (!upstream.ok) {
+                logger.warn("Paymos upstream request failed", {
+                  path: signed.path,
+                  status: upstream.status,
+                });
+                if (upstream.status >= 500) {
+                  res
+                    .status(502)
+                    .set({
+                      "X-Content-Type-Options": "nosniff",
+                      "Cache-Control": "no-store",
+                    })
+                    .type("application/problem+json; charset=utf-8")
+                    .json({
+                      type: "https://paymos.io/docs/errors/codes#upstream_error",
+                      title: "Bad Gateway",
+                      status: 502,
+                      detail: "Paymos upstream API request failed.",
+                      code: "upstream_error",
+                    });
+                  return;
+                }
+                const mapped = UPSTREAM_CLIENT_ERRORS[upstream.status] ?? UPSTREAM_CLIENT_ERRORS[400];
+                const status = UPSTREAM_CLIENT_ERRORS[upstream.status] ? upstream.status : 400;
+                res
+                  .status(status)
+                  .set({
+                    "X-Content-Type-Options": "nosniff",
+                    "Cache-Control": "no-store",
+                  })
+                  .type("application/problem+json; charset=utf-8")
+                  .json({
+                    type: `https://paymos.io/docs/errors/codes#${mapped.code}`,
+                    title: mapped.title,
+                    status,
+                    detail: mapped.detail,
+                    code: mapped.code,
+                  });
+                return;
+              }
+
               const body = await upstream.text();
               res
                 .status(upstream.status)
-                .type(upstream.headers.get("content-type") ?? "application/json")
+                .set({
+                  "X-Content-Type-Options": "nosniff",
+                  "Cache-Control": "no-store",
+                })
+                .type("application/json; charset=utf-8")
                 .send(body);
             } catch (error) {
               if (error instanceof PaymosConfigurationError || error instanceof TypeError) {
-                res.status(400).json({ error: error.message });
+                res
+                  .status(400)
+                  .set({
+                    "X-Content-Type-Options": "nosniff",
+                    "Cache-Control": "no-store",
+                  })
+                  .type("application/problem+json; charset=utf-8")
+                  .json({
+                    type: "https://paymos.io/docs/errors/codes#bad_request",
+                    title: "Bad Request",
+                    status: 400,
+                    detail: "Invalid Paymos proxy request.",
+                    code: "bad_request",
+                  });
                 return;
               }
               next(error);
@@ -217,7 +300,20 @@ const verification = await verifyPaymosWebhook({
 });
 
 if (!verification.valid) {
-  return res.status(401).json({ error: verification.reason });
+  return res
+    .status(401)
+    .set({
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "no-store",
+    })
+    .type("application/problem+json; charset=utf-8")
+    .json({
+      type: "https://paymos.io/docs/errors/codes#unauthorized",
+      title: "Unauthorized",
+      status: 401,
+      detail: "Invalid Paymos webhook signature.",
+      code: "unauthorized",
+    });
 }
 ```
 

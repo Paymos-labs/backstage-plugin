@@ -1,6 +1,6 @@
 {
   "name": "@paymos/backstage-plugin",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Official Paymos plugin for CNCF Backstage — catalog entity overview card for unified asset balances and recent invoices, plus zero-dependency Web Crypto backend proxy signing and webhook verification.",
   "keywords": [
     "backstage",

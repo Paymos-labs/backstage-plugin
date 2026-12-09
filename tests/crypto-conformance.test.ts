@@ -251,7 +251,7 @@ describe("Backstage backend proxy signing helpers (H1, H4, L3)", () => {
     expect(authHeaders.Authorization).toBe(VECTOR_POST_SIGNING.authorization);
     expect(authHeaders[PAYMOS_TIMESTAMP_HEADER]).toBe(VECTOR_POST_SIGNING.timestamp);
     expect(authHeaders["Content-Type"]).toBe("application/json");
-    expect(authHeaders["User-Agent"]).toMatch(/^paymos-backstage-plugin\//);
+    expect(authHeaders["User-Agent"]).toBe("paymos-backstage-plugin/1.0.1");
 
     const invoicesProxy = await createSignedProxyHeaders({
       apiKey: "pk_test_key",
